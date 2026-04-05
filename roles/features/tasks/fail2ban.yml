@@ -1,0 +1,41 @@
+---
+# fail2ban を導入
+- name: Install fail2ban packages
+  ansible.builtin.apt:
+    name: "{{ fail2ban_packages }}"
+    state: present
+  when: fail2ban_packages | length > 0
+
+# check モード時に既存サービスの有無を判定
+- name: Gather fail2ban service facts
+  ansible.builtin.service_facts:
+
+# fail2ban サービスを有効化
+- name: Enable fail2ban services
+  ansible.builtin.service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop: "{{ fail2ban_services_enabled }}"
+  when:
+    - fail2ban_services_enabled | length > 0
+    - not ansible_check_mode or item ~ '.service' in ansible_facts.services
+
+# 初回 dry-run では未導入サービスの確認を省略
+- name: Explain fail2ban service skip on first dry-run
+  ansible.builtin.debug:
+    msg: "check モードでは未導入パッケージのサービスはまだ存在しないため、初回 dry-run では fail2ban サービス有効化確認を一部スキップします。"
+  when:
+    - ansible_check_mode
+    - fail2ban_services_enabled | length > 0
+
+# fail2ban で不要なサービスを無効化
+- name: Disable fail2ban services
+  ansible.builtin.service:
+    name: "{{ item }}"
+    enabled: false
+    state: stopped
+  loop: "{{ fail2ban_services_disabled }}"
+  when:
+    - fail2ban_services_disabled | length > 0
+    - not ansible_check_mode or item ~ '.service' in ansible_facts.services

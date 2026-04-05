@@ -1,0 +1,157 @@
+---
+# 選択可能な feature 一覧
+available_features:
+  - base-packages
+  - git
+  - docker
+  - nodejs
+  - timezone
+  - locale
+  - remmina
+  - google-chrome
+  - bind9
+  - nginx
+  - fail2ban
+
+# 有効化する feature 一覧
+# 実運用では group_vars/features.local.yml で上書きする
+enabled_features:
+  - base-packages
+  - git
+  - docker
+  - nodejs
+  - timezone
+  - locale
+
+# 最低限あると便利な CLI 群
+base_packages:
+  - vim
+  - curl
+  - htop
+
+# Git feature で導入するパッケージ
+git_packages:
+  - git
+
+# Docker 公式リポジトリから導入する共通パッケージ
+docker_apt_conflicting_packages:
+  - docker.io
+  - docker-compose
+  - docker-compose-v2
+  - docker-doc
+  - podman-docker
+  - containerd
+  - runc
+
+# Docker 公式 GPG キーを配置するディレクトリ
+docker_apt_keyring_dir: /etc/apt/keyrings
+# Docker 公式 GPG キーの保存先
+docker_apt_keyring_path: /etc/apt/keyrings/docker.asc
+# Docker 公式 GPG キーの配布 URL
+docker_apt_key_url: https://download.docker.com/linux/ubuntu/gpg
+# Ansible が返す CPU アーキテクチャ名を Docker APT 用表記へ変換
+docker_apt_arch_map:
+  x86_64: amd64
+  aarch64: arm64
+  armv7l: armhf
+  armv6l: armhf
+# Docker 公式 APT リポジトリ定義
+docker_apt_repository: >-
+  deb [arch={{ docker_apt_arch_map[ansible_architecture] | default(ansible_architecture) }} signed-by={{ docker_apt_keyring_path }}]
+  https://download.docker.com/linux/ubuntu
+  {{ ansible_distribution_release }}
+  stable
+# Docker 公式リポジトリから導入するパッケージ一覧
+docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+
+# Docker を sudo なしで使えるように追加するユーザー
+docker_users: []
+
+# NodeSource の GPG キーを配置するディレクトリ
+nodejs_apt_keyring_dir: /etc/apt/keyrings
+# NodeSource の ASCII armored GPG キー保存先
+nodejs_apt_keyring_asc_path: /etc/apt/keyrings/nodesource.asc
+# NodeSource の GPG キー保存先
+nodejs_apt_keyring_path: /etc/apt/keyrings/nodesource.gpg
+# NodeSource の GPG キー配布 URL
+nodejs_apt_key_url: https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key
+# 導入する Node.js の LTS メジャーバージョン
+# LTS を更新したい場合はこの値だけ差し替える
+nodejs_lts_major: 22
+# NodeSource APT リポジトリ定義
+nodejs_apt_repository: >-
+  deb [signed-by={{ nodejs_apt_keyring_path }}]
+  https://deb.nodesource.com/node_{{ nodejs_lts_major }}.x
+  nodistro
+  main
+# ホスト常備する Node.js パッケージ
+nodejs_packages:
+  - nodejs
+# corepack を有効化するか
+nodejs_enable_corepack: true
+
+# Remmina feature で導入するパッケージ
+remmina_packages:
+  - remmina
+
+# Chrome 用リポジトリの署名鍵 URL
+google_chrome_key_url: https://dl.google.com/linux/linux_signing_key.pub
+# Chrome 用 APT リポジトリ
+google_chrome_repo: "deb [arch=amd64] https://dl.google.com/linux/chrome/deb/ stable main"
+
+# bind9 feature で導入するパッケージ
+bind9_packages:
+  - bind9
+
+# bind9 feature で有効化するサービス
+bind9_services_enabled:
+  - named
+
+# bind9 feature で無効化するサービス
+bind9_services_disabled: []
+
+# nginx feature で導入するパッケージ
+nginx_packages:
+  - nginx
+
+# nginx feature で有効化するサービス
+nginx_services_enabled: []
+
+# nginx feature で無効化するサービス
+nginx_services_disabled: []
+
+# fail2ban feature で導入するパッケージ
+fail2ban_packages:
+  - fail2ban
+
+# fail2ban feature で有効化するサービス
+fail2ban_services_enabled:
+  - ssh
+
+# fail2ban feature で無効化するサービス
+fail2ban_services_disabled: []
+
+# タイムゾーン
+timezone: Etc/UTC
+# 生成するロケール
+locale: en_US.UTF-8
+
+# apt キャッシュの有効期限（秒）
+apt_cache_valid_time: 3600
+
+# update.yml 実行時の挙動
+# dist: 依存関係変化を伴う更新まで実施
+update_upgrade_mode: dist
+# 不要依存パッケージを削除
+update_autoremove: true
+# 古いパッケージキャッシュを削除
+update_autoclean: true
+# 再起動が必要な場合でも自動再起動しない
+update_allow_reboot: false
+# 自動再起動を有効化した場合の待機時間
+update_reboot_timeout: 600

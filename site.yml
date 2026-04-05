@@ -1,0 +1,43 @@
+---
+# localhost に対して有効化した feature を適用
+- name: Apply enabled features to local host
+  hosts: localhost
+  connection: local
+  become: true
+  pre_tasks:
+    # Git 管理外の feature 設定ファイルがあれば読み込む
+    - name: Check local feature variables
+      ansible.builtin.stat:
+        path: group_vars/features.local.yml
+      register: local_feature_vars_file
+
+    - name: Load local feature variables
+      ansible.builtin.include_vars:
+        file: group_vars/features.local.yml
+      when: local_feature_vars_file.stat.exists
+
+    # 指定可能な feature だけ受け付ける
+    - name: Validate enabled features
+      ansible.builtin.assert:
+        that:
+          - enabled_features is sequence
+          - enabled_features is not string
+          - enabled_features | difference(available_features) | length == 0
+        fail_msg: "enabled_features には available_features に含まれる feature 名だけを指定してください。"
+
+  tasks:
+    # apt キャッシュは毎回ではなく一定時間ごとに更新する
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: "{{ apt_cache_valid_time }}"
+      changed_when: not ansible_check_mode
+
+    # 有効化した feature を順に適用
+    - name: Apply enabled features
+      ansible.builtin.include_role:
+        name: features
+        tasks_from: "{{ feature_name }}"
+      loop: "{{ enabled_features }}"
+      loop_control:
+        loop_var: feature_name

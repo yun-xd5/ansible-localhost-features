@@ -1,0 +1,5 @@
+---
+# このテンプレートで利用する Ansible Collection を定義
+collections:
+  # timezone や locale_gen など共通ロールで利用
+  - name: community.general

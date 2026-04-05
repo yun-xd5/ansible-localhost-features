@@ -1,0 +1,5 @@
+---
+# タイムゾーンを統一
+- name: Set timezone
+  community.general.timezone:
+    name: "{{ timezone }}"

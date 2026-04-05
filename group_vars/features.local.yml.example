@@ -1,0 +1,23 @@
+---
+# Git 管理に載せたくないローカル固有値や
+# この端末で有効化したい feature はここで管理する
+
+enabled_features:
+  - base-packages
+  - git
+  - docker
+  - nodejs
+  - timezone
+  - locale
+
+# 例:
+# docker_users:
+#   - your-user
+# timezone: Asia/Tokyo
+# locale: ja_JP.UTF-8
+#
+# Server 系を個別に有効化する例:
+# enabled_features:
+#   - bind9
+#   - nginx
+#   - fail2ban

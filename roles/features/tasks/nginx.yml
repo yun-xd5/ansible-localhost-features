@@ -1,0 +1,41 @@
+---
+# Nginx を導入
+- name: Install nginx packages
+  ansible.builtin.apt:
+    name: "{{ nginx_packages }}"
+    state: present
+  when: nginx_packages | length > 0
+
+# check モード時に既存サービスの有無を判定
+- name: Gather nginx service facts
+  ansible.builtin.service_facts:
+
+# nginx サービスを有効化
+- name: Enable nginx services
+  ansible.builtin.service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop: "{{ nginx_services_enabled }}"
+  when:
+    - nginx_services_enabled | length > 0
+    - not ansible_check_mode or item ~ '.service' in ansible_facts.services
+
+# 初回 dry-run では未導入サービスの確認を省略
+- name: Explain nginx service skip on first dry-run
+  ansible.builtin.debug:
+    msg: "check モードでは未導入パッケージのサービスはまだ存在しないため、初回 dry-run では nginx サービス有効化確認を一部スキップします。"
+  when:
+    - ansible_check_mode
+    - nginx_services_enabled | length > 0
+
+# nginx で不要なサービスを無効化
+- name: Disable nginx services
+  ansible.builtin.service:
+    name: "{{ item }}"
+    enabled: false
+    state: stopped
+  loop: "{{ nginx_services_disabled }}"
+  when:
+    - nginx_services_disabled | length > 0
+    - not ansible_check_mode or item ~ '.service' in ansible_facts.services

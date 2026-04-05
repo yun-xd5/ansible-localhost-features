@@ -1,0 +1,7 @@
+---
+# 日常利用で最低限あると便利な CLI 群を導入
+- name: Install base packages
+  ansible.builtin.apt:
+    name: "{{ base_packages }}"
+    state: present
+  when: base_packages | length > 0

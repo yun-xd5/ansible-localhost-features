@@ -1,0 +1,71 @@
+---
+# NodeSource 用の keyring ディレクトリを用意
+- name: Ensure NodeSource keyring directory exists
+  ansible.builtin.file:
+    path: "{{ nodejs_apt_keyring_dir }}"
+    state: directory
+    mode: "0755"
+
+# 既存の NodeSource keyring 有無を確認
+- name: Check whether NodeSource keyring already exists
+  ansible.builtin.stat:
+    path: "{{ nodejs_apt_keyring_path }}"
+  register: nodejs_keyring_file
+
+# NodeSource の GPG キーを配置
+- name: Install NodeSource repository signing key
+  ansible.builtin.get_url:
+    url: "{{ nodejs_apt_key_url }}"
+    dest: "{{ nodejs_apt_keyring_asc_path }}"
+    mode: "0644"
+  register: nodejs_signing_key_download
+
+# NodeSource の GPG キーを APT 用 keyring 形式へ変換
+- name: Convert NodeSource signing key to keyring format
+  ansible.builtin.command:
+    cmd: >-
+      gpg --dearmor --yes
+      --output {{ nodejs_apt_keyring_path }}
+      {{ nodejs_apt_keyring_asc_path }}
+  when:
+    - nodejs_signing_key_download is changed or not nodejs_keyring_file.stat.exists
+
+# check モード時に既存の NodeSource repo 有無を判定
+- name: Check whether NodeSource repository list already exists
+  ansible.builtin.stat:
+    path: /etc/apt/sources.list.d/nodesource.list
+  register: nodejs_repository_list
+
+# NodeSource APT リポジトリを追加
+- name: Add NodeSource apt repository
+  ansible.builtin.apt_repository:
+    repo: "{{ nodejs_apt_repository }}"
+    filename: nodesource
+    state: present
+    update_cache: true
+
+# ホスト常備する Node.js を導入
+- name: Install Node.js packages
+  ansible.builtin.apt:
+    name: "{{ nodejs_packages }}"
+    state: present
+  when:
+    - nodejs_packages | length > 0
+    - not ansible_check_mode or nodejs_repository_list.stat.exists
+
+# 初回 dry-run では repo が未反映のため Node.js パッケージ確認を省略
+- name: Explain Node.js package check skip on first dry-run
+  ansible.builtin.debug:
+    msg: "check モードでは NodeSource リポジトリを実際には追加しないため、初回 dry-run では Node.js パッケージ確認をスキップします。"
+  when:
+    - ansible_check_mode
+    - not nodejs_repository_list.stat.exists
+
+# corepack を有効化して npm / pnpm / yarn 系ツール利用に備える
+- name: Enable corepack
+  ansible.builtin.command:
+    cmd: corepack enable
+  changed_when: false
+  when:
+    - nodejs_enable_corepack | bool
+    - not ansible_check_mode

@@ -1,0 +1,7 @@
+---
+# Git を個別 feature として導入
+- name: Install Git packages
+  ansible.builtin.apt:
+    name: "{{ git_packages }}"
+    state: present
+  when: git_packages | length > 0

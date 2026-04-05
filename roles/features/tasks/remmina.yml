@@ -1,0 +1,7 @@
+---
+# Remote Desktop クライアントとして Remmina を導入
+- name: Install Remmina packages
+  ansible.builtin.apt:
+    name: "{{ remmina_packages }}"
+    state: present
+  when: remmina_packages | length > 0

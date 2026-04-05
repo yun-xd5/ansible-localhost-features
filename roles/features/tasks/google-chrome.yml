@@ -1,0 +1,21 @@
+---
+# Google Chrome 利用時は公式リポジトリ鍵を追加
+- name: Install Google Chrome repository signing key
+  ansible.builtin.get_url:
+    url: "{{ google_chrome_key_url }}"
+    dest: /etc/apt/trusted.gpg.d/google.asc
+    mode: "0644"
+
+# Google Chrome 利用時は公式 APT リポジトリを追加
+- name: Add Google Chrome repository
+  ansible.builtin.apt_repository:
+    repo: "{{ google_chrome_repo }}"
+    filename: google-chrome
+    state: present
+    update_cache: true
+
+# Google Chrome を追加導入
+- name: Install Google Chrome
+  ansible.builtin.apt:
+    name: google-chrome-stable
+    state: present

@@ -1,0 +1,72 @@
+---
+# Docker 公式パッケージと競合する既存パッケージを除去
+- name: Remove conflicting Docker packages
+  ansible.builtin.apt:
+    name: "{{ docker_apt_conflicting_packages }}"
+    state: absent
+
+# Docker 公式リポジトリ用の keyring ディレクトリを用意
+- name: Ensure Docker keyring directory exists
+  ansible.builtin.file:
+    path: "{{ docker_apt_keyring_dir }}"
+    state: directory
+    mode: "0755"
+
+# Docker 公式 GPG キーを配置
+- name: Install Docker repository signing key
+  ansible.builtin.get_url:
+    url: "{{ docker_apt_key_url }}"
+    dest: "{{ docker_apt_keyring_path }}"
+    mode: "0644"
+  changed_when: not ansible_check_mode
+
+# check モード時に既存の Docker repo 有無を判定
+- name: Check whether Docker repository list already exists
+  ansible.builtin.stat:
+    path: /etc/apt/sources.list.d/docker.list
+  register: docker_repository_list
+
+# Docker 公式 APT リポジトリを追加
+- name: Add Docker apt repository
+  ansible.builtin.apt_repository:
+    repo: "{{ docker_apt_repository }}"
+    filename: docker
+    state: present
+    update_cache: true
+
+# Docker 公式パッケージを導入
+- name: Install Docker packages
+  ansible.builtin.apt:
+    name: "{{ docker_packages }}"
+    state: present
+  when:
+    - not ansible_check_mode or docker_repository_list.stat.exists
+
+# Docker を sudo なしで使えるように docker グループへ追加
+- name: Add users to docker group
+  ansible.builtin.user:
+    name: "{{ docker_user }}"
+    groups: docker
+    append: true
+  loop: "{{ docker_users }}"
+  loop_control:
+    loop_var: docker_user
+  when:
+    - docker_users | length > 0
+    - not ansible_check_mode or docker_repository_list.stat.exists
+
+# 初回 dry-run では repo が未反映のため Docker パッケージ確認を省略
+- name: Explain Docker package check skip on first dry-run
+  ansible.builtin.debug:
+    msg: "check モードでは Docker リポジトリを実際には追加しないため、初回 dry-run では Docker パッケージ確認をスキップします。"
+  when:
+    - ansible_check_mode
+    - not docker_repository_list.stat.exists
+
+# 初回 dry-run では docker グループ追加確認も省略
+- name: Explain Docker group skip on first dry-run
+  ansible.builtin.debug:
+    msg: "check モードでは Docker パッケージを実際には導入しないため、初回 dry-run では docker グループ追加もスキップします。"
+  when:
+    - ansible_check_mode
+    - not docker_repository_list.stat.exists

@@ -1,0 +1,47 @@
+---
+# localhost に対して軽量チェックを行う
+- name: Check local host features
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  pre_tasks:
+    # Git 管理外の feature 設定ファイルがあれば読み込む
+    - name: Check local feature variables
+      ansible.builtin.stat:
+        path: group_vars/features.local.yml
+      register: local_feature_vars_file
+
+    - name: Load local feature variables
+      ansible.builtin.include_vars:
+        file: group_vars/features.local.yml
+      when: local_feature_vars_file.stat.exists
+
+  tasks:
+    # 実行前に有効 feature の妥当性を確認
+    - name: Validate enabled features
+      ansible.builtin.assert:
+        that:
+          - enabled_features is sequence
+          - enabled_features is not string
+          - enabled_features | difference(available_features) | length == 0
+        fail_msg: "enabled_features には available_features に含まれる feature 名だけを指定してください。"
+
+    # Python 実行可否を軽く確認
+    - name: Check local connection with ping module
+      ansible.builtin.ping:
+
+    # 最小限の fact のみ取得して確認コストを抑える
+    - name: Gather minimal facts
+      ansible.builtin.setup:
+        gather_subset:
+          - min
+
+    # 一覧性のため主要情報だけ表示
+    - name: Show local host summary
+      ansible.builtin.debug:
+        msg:
+          - "host={{ inventory_hostname }}"
+          - "enabled_features={{ enabled_features | join(', ') if enabled_features | length > 0 else '(none)' }}"
+          - "distribution={{ ansible_distribution }} {{ ansible_distribution_version }}"
+          - "kernel={{ ansible_kernel }}"

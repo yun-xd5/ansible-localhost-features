@@ -1,0 +1,12 @@
+---
+# locale 生成に必要なパッケージ
+- name: Ensure locale package is present
+  ansible.builtin.apt:
+    name: locales
+    state: present
+
+# 指定ロケールを生成
+- name: Generate locale
+  community.general.locale_gen:
+    name: "{{ locale }}"
+    state: present
