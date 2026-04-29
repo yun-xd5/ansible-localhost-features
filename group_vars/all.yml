@@ -10,6 +10,7 @@ available_features:
   - remmina
   - google-chrome
   - bind9
+  - dnsmasq
   - nginx
   - fail2ban
 
@@ -114,6 +115,17 @@ bind9_services_enabled:
 
 # bind9 feature で無効化するサービス
 bind9_services_disabled: []
+
+# dnsmasq feature で導入するパッケージ
+dnsmasq_packages:
+  - dnsmasq
+
+# dnsmasq feature で有効化するサービス
+dnsmasq_services_enabled:
+  - dnsmasq
+
+# dnsmasq feature で無効化するサービス
+dnsmasq_services_disabled: []
 
 # nginx feature で導入するパッケージ
 nginx_packages:

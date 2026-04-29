@@ -19,5 +19,8 @@ enabled_features:
 # Server 系を個別に有効化する例:
 # enabled_features:
 #   - bind9
+#   - dnsmasq
 #   - nginx
 #   - fail2ban
+#
+# bind9 と dnsmasq は DNS 機能が重複するため、通常はどちらか片方を選んでください。

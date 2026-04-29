@@ -96,6 +96,7 @@ locale: ja_JP.UTF-8
 - `remmina`: Remmina
 - `google-chrome`: Google Chrome
 - `bind9`: BIND 9 と `named`
+- `dnsmasq`: dnsmasq と `dnsmasq`
 - `nginx`: Nginx
 - `fail2ban`: fail2ban と `ssh` 保護向けサービス有効化
 
@@ -176,6 +177,8 @@ enabled_features:
   - fail2ban
 ```
 
+`bind9` と `dnsmasq` は DNS 機能が重複するため、通常はどちらか片方を有効化してください。
+
 ## Q&A
 
 Q. すでに色々変更している環境で実行するとどうなりますか？
@@ -188,7 +191,7 @@ A. 現在の構成は「必要なものを追加して揃える」方向が中�
 
 Q. 既存環境で特に注意したほうがよい feature はありますか？
 
-A. `docker` `bind9` `nginx` `fail2ban` は既存の導入経路やサービス状態に影響しやすいため、事前に `--check --diff` で差分を見るのが安心です。`timezone` と `locale` も、現在の設定を変更する可能性があります。
+A. `docker` `bind9` `dnsmasq` `nginx` `fail2ban` は既存の導入経路やサービス状態に影響しやすいため、事前に `--check --diff` で差分を見るのが安心です。`timezone` と `locale` も、現在の設定を変更する可能性があります。
 
 Q. どの feature なら比較的影響が小さいですか？
 

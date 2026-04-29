@@ -1,0 +1,41 @@
+---
+# dnsmasq を導入
+- name: Install dnsmasq packages
+  ansible.builtin.apt:
+    name: "{{ dnsmasq_packages }}"
+    state: present
+  when: dnsmasq_packages | length > 0
+
+# check モード時に既存サービスの有無を判定
+- name: Gather dnsmasq service facts
+  ansible.builtin.service_facts:
+
+# dnsmasq サービスを有効化
+- name: Enable dnsmasq services
+  ansible.builtin.service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop: "{{ dnsmasq_services_enabled }}"
+  when:
+    - dnsmasq_services_enabled | length > 0
+    - not ansible_check_mode or item ~ '.service' in ansible_facts.services
+
+# 初回 dry-run では未導入サービスの確認を省略
+- name: Explain dnsmasq service skip on first dry-run
+  ansible.builtin.debug:
+    msg: "check モードでは未導入パッケージのサービスはまだ存在しないため、初回 dry-run では dnsmasq サービス有効化確認を一部スキップします。"
+  when:
+    - ansible_check_mode
+    - dnsmasq_services_enabled | length > 0
+
+# dnsmasq で不要なサービスを無効化
+- name: Disable dnsmasq services
+  ansible.builtin.service:
+    name: "{{ item }}"
+    enabled: false
+    state: stopped
+  loop: "{{ dnsmasq_services_disabled }}"
+  when:
+    - dnsmasq_services_disabled | length > 0
+    - not ansible_check_mode or item ~ '.service' in ansible_facts.services
